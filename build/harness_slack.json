@@ -1,0 +1,394 @@
+{
+  "id": "awpack2sl0000001",
+  "name": "HARNESS (slack) - Competitor Price & Page Change Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aw-pack2-harness-slack",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "harness-webhook",
+      "name": "Harness Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "awpack2-harness-slack"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89c4538a-3971-5020-84e7-1415eae0d8a5",
+              "name": "alertChannel",
+              "value": "slack",
+              "type": "string"
+            },
+            {
+              "id": "123a6185-a337-5132-9abd-9b2adc27f3ac",
+              "name": "telegramChatId",
+              "value": "123456789",
+              "type": "string"
+            },
+            {
+              "id": "8b5d7ad3-8814-5ae0-ba0e-6ddab2ebb816",
+              "name": "slackChannel",
+              "value": "#price-alerts",
+              "type": "string"
+            },
+            {
+              "id": "3017a2c2-3843-52d5-a003-ea754bf2e41f",
+              "name": "timezone",
+              "value": "Asia/Seoul",
+              "type": "string"
+            },
+            {
+              "id": "55a5a847-7864-5efe-ab24-6aa523de9035",
+              "name": "notifyOnFirstCheck",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "a1dd7503-cfa3-5094-829d-c49efc8131f2",
+              "name": "alertOnFetchError",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "d808387a-4b5d-56a7-a80d-f1b49713c3ac",
+              "name": "maxTextChars",
+              "value": 4000,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "bc670366-1a1f-57ef-bb97-639a29037334",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ============================================================\n//  Watchlist — the pages you want to monitor\n//  Code node · Run Once for All Items · JavaScript\n//\n//  EDIT THE LIST BELOW. One entry per page:\n//    name  : how the page is named in alerts (free text)\n//    url   : full address, https://...\n//    strip : OPTIONAL list of regular expressions. Matching text is\n//            removed before comparing, so counters / clocks / banners\n//            that change on every load do not trigger false alerts.\n//            Example: strip: [\"\\\\d+ (people|others) (are )?viewing\"]\n// ============================================================\nconst WATCHLIST = [\n  {\n    \"name\": \"PulseDesk — Pro plan pricing\",\n    \"url\": \"https://pulsedesk.example/pricing\"\n  },\n  {\n    \"name\": \"EuroTracker — Pro plan\",\n    \"url\": \"https://eurotracker.example/pro\"\n  }\n];\n\nconst seen = new Set();\nconst items = [];\n\nWATCHLIST.forEach((entry, index) => {\n  const row = index + 1;\n  if (!entry || typeof entry !== \"object\") {\n    throw new Error(\"Watchlist row \" + row + \": expected an object like { name, url }\");\n  }\n  const name = String(entry.name || \"\").trim();\n  const url = String(entry.url || \"\").trim();\n  if (!name) throw new Error(\"Watchlist row \" + row + \": \\\"name\\\" is empty\");\n  if (!/^https?:\\/\\/[^\\s/?#]+/i.test(url)) {\n    throw new Error(\"Watchlist row \" + row + \" (\" + name + \"): \\\"url\\\" must start with http:// or https:// — got \\\"\" + url + \"\\\"\");\n  }\n\n  let strip = [];\n  if (entry.strip !== undefined && entry.strip !== null) {\n    const rawList = Array.isArray(entry.strip) ? entry.strip : [entry.strip];\n    for (const pattern of rawList) {\n      const p = String(pattern);\n      try {\n        new RegExp(p, \"gi\");\n      } catch (e) {\n        throw new Error(\"Watchlist row \" + row + \" (\" + name + \"): strip pattern is not a valid regular expression — \" + p);\n      }\n      strip.push(p);\n    }\n  }\n\n  if (seen.has(url)) return; // the same URL twice: the first entry wins\n  seen.add(url);\n\n  items.push({ json: { name, url, strip, row } });\n});\n\nif (items.length === 0) {\n  throw new Error(\"Watchlist is empty — add at least one page { name, url } to the Watchlist node.\");\n}\n\nreturn items;\n"
+      },
+      "id": "harness-watchlist",
+      "name": "Watchlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Harness mock — same shape as the HTTP Request node output (text, full response, neverError).\n// Each production run takes the next phase from the workflow static data.\nconst PHASES = [\n  [\n    {\n      \"data\": \"<!doctype html>\\n<html lang='en'><head><meta charset='utf-8'><title>Pricing — PulseDesk</title>\\n<style>.card{color:#333;font-family:sans-serif}</style>\\n<script>window.dataLayer = []; var price = '$999';</script></head>\\n<body>\\n<header><nav><a href='/'>Home</a> <a href='/pricing'>Pricing</a> <a href='/login'>Sign in</a></nav></header>\\n<main>\\n<h1>Simple pricing for every team</h1>\\n<div class='card'><h2>Starter</h2><p class='price'>$0/month</p><p>1 seat · community support</p></div>\\n<div class='card'><h2>Pro</h2><p class='price'>$29/month</p><p>5 seats · priority support</p></div>\\n<div class='card'><h2>Business</h2><p class='price'>$79/month</p><p>Unlimited seats · SSO</p></div>\\n</main>\\n<footer><p>&copy; 2026 PulseDesk Inc. · Prices in USD, billed monthly.</p></footer>\\n</body></html>\",\n      \"statusCode\": 200,\n      \"statusMessage\": \"OK\",\n      \"headers\": {\n        \"content-type\": \"text/html\"\n      }\n    },\n    {\n      \"data\": \"<!doctype html>\\n<html lang='de'><head><title>Pro plan — EuroTracker</title></head>\\n<body><h1>Pro</h1>\\n<p class='price'><span>49,00&nbsp;€</span> <span>/ month</span></p>\\n<ul><li>Unlimited projects</li><li>Priority chat support</li></ul>\\n<p>Alle Preise inkl. MwSt.</p></body></html>\",\n      \"statusCode\": 200,\n      \"statusMessage\": \"OK\",\n      \"headers\": {\n        \"content-type\": \"text/html\"\n      }\n    }\n  ],\n  [\n    {\n      \"data\": \"<!doctype html>\\n<html lang='en'><head><meta charset='utf-8'><title>Pricing — PulseDesk</title>\\n<style>.card{color:#333;font-family:sans-serif}</style>\\n<script>window.dataLayer = []; var price = '$999';</script></head>\\n<body>\\n<header><nav><a href='/'>Home</a> <a href='/pricing'>Pricing</a> <a href='/login'>Sign in</a></nav></header>\\n<main>\\n<h1>Simple pricing for every team</h1>\\n<div class='card'><h2>Starter</h2><p class='price'>$0/month</p><p>1 seat · community support</p></div>\\n<div class='card'><h2>Pro</h2><p class='price'>$39/month</p><p>5 seats · priority support</p></div>\\n<div class='card'><h2>Business</h2><p class='price'>$79/month</p><p>Unlimited seats · SSO</p></div>\\n</main>\\n<footer><p>&copy; 2026 PulseDesk Inc. · Prices in USD, billed monthly.</p></footer>\\n</body></html>\",\n      \"statusCode\": 200,\n      \"statusMessage\": \"OK\",\n      \"headers\": {\n        \"content-type\": \"text/html\"\n      }\n    },\n    {\n      \"data\": \"<!doctype html>\\n<html lang='de'><head><title>Pro plan — EuroTracker</title></head>\\n<body><h1>Pro</h1>\\n<p class='price'><span>45,50&nbsp;€</span> <span>/ month</span></p>\\n<ul><li>Unlimited projects</li><li>Priority chat support</li></ul>\\n<p>Alle Preise inkl. MwSt.</p></body></html>\",\n      \"statusCode\": 200,\n      \"statusMessage\": \"OK\",\n      \"headers\": {\n        \"content-type\": \"text/html\"\n      }\n    }\n  ]\n];\nconst store = $getWorkflowStaticData('global');\nconst phase = Math.min(Number(store.__harnessPhase || 0), PHASES.length - 1);\nstore.__harnessPhase = phase + 1;\nreturn PHASES[phase].map((r) => ({ json: r }));\n"
+      },
+      "id": "harness-fetch",
+      "name": "Mock Fetch Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ============================================================\n//  Extract Snapshot — turn a fetched page into a comparable snapshot\n//  Code node · Run Once for All Items · JavaScript\n//  Input : Fetch Pages output (one item per page, same order as Watchlist)\n//  Output: one item per page — title, price tokens, clean visible text, hash\n// ============================================================\nconst watch = ($('Watchlist').all() || []).map((i) => i.json || {});\nlet cfg = {};\ntry { cfg = $('Config').first().json || {}; } catch (e) { cfg = {}; }\n\nlet MAX_CHARS = Number(cfg.maxTextChars);\nif (!Number.isFinite(MAX_CHARS) || MAX_CHARS < 200) MAX_CHARS = 4000;\nif (MAX_CHARS > 20000) MAX_CHARS = 20000;\nconst MAX_PRICES = 40;\n\n// ---------------------------------------------------------------------------\n// HTML → text\n// ---------------------------------------------------------------------------\nconst NAMED = {\n  amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", nbsp: ' ',\n  ndash: '–', mdash: '—', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',\n  laquo: '«', raquo: '»', euro: '€', pound: '£', yen: '¥', cent: '¢',\n  copy: '©', reg: '®', trade: '™', times: '×', middot: '·', bull: '•', deg: '°',\n  uarr: '↑', darr: '↓', harr: '↔',\n};\n\nfunction decodeEntities(input) {\n  return String(input).replace(/&(#x[0-9a-f]+|#\\d+|[a-z][a-z0-9]{1,10});/gi, (match, code) => {\n    if (code.charAt(0) === '#') {\n      const hex = code.charAt(1) === 'x' || code.charAt(1) === 'X';\n      const n = parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);\n      if (!Number.isFinite(n) || n <= 0 || n > 0x10ffff) return ' ';\n      try { return String.fromCodePoint(n); } catch (e) { return ' '; }\n    }\n    const v = NAMED[code.toLowerCase()];\n    return v !== undefined ? v : match;\n  });\n}\n\nfunction collapse(s) {\n  return String(s)\n    .replace(/\\u00a0/g, ' ')\n    .replace(/[ \\t\\f\\v]+/g, ' ')\n    .replace(/ *\\n */g, '\\n')\n    .replace(/\\n{2,}/g, '\\n')\n    .trim();\n}\n\nfunction stripBlocks(html) {\n  return String(html)\n    .replace(/<!--[\\s\\S]*?-->/g, ' ')\n    .replace(/<(script|style|noscript|svg|template|iframe|canvas|object|head)\\b[\\s\\S]*?<\\/\\1\\s*>/gi, ' ')\n    .replace(/<(script|style|noscript|svg|template|iframe|canvas|object)\\b[^>]*\\/?>/gi, ' ');\n}\n\nfunction extractTitle(html) {\n  const m = String(html).match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title\\s*>/i);\n  if (!m) return '';\n  return collapse(decodeEntities(m[1].replace(/<[^>]*>/g, ' '))).replace(/\\n/g, ' ').slice(0, 200);\n}\n\nfunction htmlToText(html) {\n  let s = stripBlocks(html);\n  // block-level boundaries become new lines so neighbouring blocks do not glue together\n  s = s.replace(/<\\/?(?:p|div|br|li|tr|td|th|h[1-6]|section|article|header|footer|nav|ul|ol|table|thead|tbody|tfoot|form|option|select|button|label|dd|dt|dl|figure|figcaption|main|aside|details|summary|hr|blockquote|pre)\\b[^>]*>/gi, '\\n');\n  s = s.replace(/<[^>]*>/g, ' ');\n  s = decodeEntities(s);\n  return collapse(s);\n}\n\n// ---------------------------------------------------------------------------\n// Prices — currency-adjacent numbers only, e.g. $29, 29,000원, €1.299,00, USD 49/mo\n// ---------------------------------------------------------------------------\nconst CURRENCY_CODES = 'USD|EUR|GBP|JPY|KRW|INR|CAD|AUD|CHF|SEK|NOK|DKK|PLN|BRL|MXN|SGD|HKD|NZD|TWD|THB|IDR|VND|MYR|CNY|CZK|HUF|ZAR|AED|SAR|ILS';\nconst NUM = '(?:\\\\d{1,3}(?:[.,]\\\\d{3})+(?:[.,]\\\\d{1,2})?|\\\\d+(?:[.,]\\\\d{1,2})?)';\nconst UNIT = '(?:\\\\s*\\\\/\\\\s*(?:mo|Mo|MO|month|Month|MONTH|yr|Yr|YR|year|Year|YEAR|annual|Annual|annually|Annually|user|User|seat|Seat|license|License|월|개월|년))?';\nconst PRICE_RE = new RegExp(\n  '(?:(?:US|CA|C|AU|A|NZ|HK|SG|S|R)?[$€£¥₩₹]\\\\s?' + NUM + ')' +\n  '|(?:\\\\b(?:' + CURRENCY_CODES + ')\\\\b\\\\s?' + NUM + ')' +\n  '|(?:' + NUM + '\\\\s?(?:원|円|€|£|¥|₩|₹|[$]))' +\n  '|(?:' + NUM + '\\\\s?\\\\b(?:' + CURRENCY_CODES + ')\\\\b)',\n  'g'\n);\nconst PRICE_TOKEN_RE = new RegExp('(?:' + PRICE_RE.source + ')' + UNIT, 'g');\n\nconst PREFIX_CURRENCY = {\n  'US$': 'USD', 'CA$': 'CAD', 'C$': 'CAD', 'AU$': 'AUD', 'A$': 'AUD',\n  'NZ$': 'NZD', 'HK$': 'HKD', 'SG$': 'SGD', 'S$': 'SGD', 'R$': 'BRL',\n};\nconst SYMBOL_CURRENCY = { '$': 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₩': 'KRW', '₹': 'INR', '원': 'KRW', '円': 'JPY' };\nconst DISPLAY_SYMBOL = {\n  USD: '$', EUR: '€', GBP: '£', JPY: '¥', KRW: '₩', INR: '₹', CAD: 'CA$', AUD: 'A$',\n  NZD: 'NZ$', HKD: 'HK$', SGD: 'S$', BRL: 'R$', CNY: '¥', TWD: 'NT$',\n};\n\nfunction parseAmount(numRaw) {\n  let s = String(numRaw).replace(/[.,]+$/, '');\n  const hasComma = s.indexOf(',') !== -1;\n  const hasDot = s.indexOf('.') !== -1;\n  if (hasComma && hasDot) {\n    if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\\./g, '').replace(',', '.');\n    else s = s.replace(/,/g, '');\n  } else if (hasComma) {\n    const parts = s.split(',');\n    if (parts.length === 2 && parts[1].length === 2) s = parts[0] + '.' + parts[1];\n    else s = parts.join('');\n  } else if (hasDot) {\n    const parts = s.split('.');\n    if (parts.length !== 2 || parts[1].length > 2) s = parts.join('');\n  }\n  const n = Number(s);\n  return Number.isFinite(n) ? n : NaN;\n}\n\nfunction normalizeUnit(raw) {\n  const u = String(raw || '').trim().toLowerCase();\n  if (!u) return '';\n  if (['mo', 'month', 'monthly', '월', '개월'].indexOf(u) !== -1) return 'mo';\n  if (['yr', 'year', 'annual', 'annually', '년'].indexOf(u) !== -1) return 'yr';\n  return u;\n}\n\nfunction detectCurrency(compactBody) {\n  for (const key of Object.keys(PREFIX_CURRENCY)) {\n    if (compactBody.indexOf(key) === 0) return PREFIX_CURRENCY[key];\n  }\n  const codeMatch = compactBody.match(new RegExp('(?:' + CURRENCY_CODES + ')'));\n  if (codeMatch) return codeMatch[0];\n  for (const sym of Object.keys(SYMBOL_CURRENCY)) {\n    if (compactBody.indexOf(sym) !== -1) return SYMBOL_CURRENCY[sym];\n  }\n  return '';\n}\n\nfunction formatNumber(amount) {\n  const isInt = Math.abs(amount - Math.round(amount)) < 1e-9;\n  return new Intl.NumberFormat('en-US', { minimumFractionDigits: isInt ? 0 : 2, maximumFractionDigits: 2 }).format(amount);\n}\n\nfunction extractPrices(text) {\n  const out = [];\n  const seen = new Set();\n  PRICE_TOKEN_RE.lastIndex = 0;\n  let m;\n  while ((m = PRICE_TOKEN_RE.exec(text)) !== null) {\n    if (!m[0]) { PRICE_TOKEN_RE.lastIndex++; continue; }\n    const raw = m[0].replace(/\\s+/g, ' ').trim();\n    let body = raw;\n    let unit = '';\n    const um = body.match(/\\s*\\/\\s*([A-Za-z가-힣]+)\\s*$/);\n    if (um) {\n      unit = normalizeUnit(um[1]);\n      body = body.slice(0, um.index).trim();\n    }\n    const nm = body.match(/\\d[\\d.,]*/);\n    if (!nm) continue;\n    const amount = parseAmount(nm[0]);\n    if (!Number.isFinite(amount)) continue;\n    const compact = body.replace(/\\s+/g, '');\n    const currency = detectCurrency(compact);\n    if (!currency) continue;\n    const key = currency + '|' + amount.toFixed(2) + '|' + unit;\n    if (seen.has(key)) continue;\n    seen.add(key);\n    const num = formatNumber(amount);\n    const sym = DISPLAY_SYMBOL[currency];\n    const display = (sym ? sym + num : currency + ' ' + num) + (unit ? '/' + unit : '');\n    out.push({ key, display, currency, amount, unit });\n    if (out.length >= MAX_PRICES) break;\n  }\n  return out;\n}\n\n// ---------------------------------------------------------------------------\n// Text helpers\n// ---------------------------------------------------------------------------\nfunction applyStrip(text, patterns) {\n  let out = String(text);\n  for (const p of patterns || []) {\n    try {\n      out = out.replace(new RegExp(p, 'gi'), ' ');\n    } catch (e) {\n      // an invalid pattern is skipped here; Watchlist already validated them\n    }\n  }\n  return collapse(out);\n}\n\nfunction fnv1a(str, seed) {\n  let h = seed >>> 0;\n  for (let i = 0; i < str.length; i++) {\n    h ^= str.charCodeAt(i);\n    h = Math.imul(h, 16777619) >>> 0;\n  }\n  return h >>> 0;\n}\n\nfunction hashText(s) {\n  const body = String(s);\n  const a = fnv1a(body, 2166136261);\n  const edge = body.slice(0, 400) + '|' + body.slice(-400);\n  const b = fnv1a(edge, (2166136261 ^ 0x9e3779b9) >>> 0) ^ fnv1a(body, 0x811c9dc5);\n  return a.toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');\n}\n\n// ---------------------------------------------------------------------------\n// One snapshot per fetched page\n// ---------------------------------------------------------------------------\nconst fetchedAt = ($now && $now.toISO) ? $now.toISO() : new Date().toISOString();\n\nreturn $input.all().map((item, index) => {\n  const meta = watch[index] || { name: 'Page ' + (index + 1), url: (item.json && item.json.url) || '', strip: [] };\n  const j = item.json || {};\n  const statusCode = Number(j.statusCode) || 0;\n  const base = { name: meta.name, url: meta.url, fetchedAt, statusCode };\n\n  if (j.error) {\n    const msg = typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error));\n    return { json: Object.assign(base, { ok: false, error: String(msg).slice(0, 300) }) };\n  }\n  if (statusCode >= 400) {\n    return { json: Object.assign(base, { ok: false, error: 'HTTP ' + statusCode }) };\n  }\n  const html = typeof j.data === 'string' ? j.data : '';\n  if (!html.trim()) {\n    return { json: Object.assign(base, { ok: false, error: 'Empty response body' }) };\n  }\n\n  const title = extractTitle(html);\n  const rawText = htmlToText(html);\n  const cleanText = applyStrip(rawText, meta.strip || []);\n  if (!cleanText) {\n    return { json: Object.assign(base, { ok: false, error: 'No visible text found on the page' }) };\n  }\n  const text = cleanText.slice(0, MAX_CHARS);\n  const prices = extractPrices(cleanText);\n\n  return {\n    json: Object.assign(base, {\n      ok: true,\n      title,\n      prices,\n      text,\n      textHash: hashText(text),\n      textLength: cleanText.length,\n      truncated: cleanText.length > text.length,\n      excerpt: text.slice(0, 180),\n    }),\n  };\n});\n"
+      },
+      "id": "harness-extract",
+      "name": "Extract Snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ============================================================\n//  Compare & Store — diff each snapshot against the last saved one\n//  Code node · Run Once for All Items · JavaScript\n//  Input : Extract Snapshot output (one item per page)\n//  State : n8n workflow static data (no database, no spreadsheet)\n//  Output: one item per page with type / shouldAlert / change details\n// ============================================================\nlet cfg = {};\ntry { cfg = $('Config').first().json || {}; } catch (e) { cfg = {}; }\nconst store = $getWorkflowStaticData('global');\nif (!store.pages || typeof store.pages !== 'object' || Array.isArray(store.pages)) store.pages = {};\n\nconst nowIso = ($now && $now.toISO) ? $now.toISO() : new Date().toISOString();\nconst notifyFirst = cfg.notifyOnFirstCheck === true;\nconst alertOnError = cfg.alertOnFetchError !== false; // default: on\n\nfunction isIntLike(x) {\n  return Math.abs(Number(x) - Math.round(Number(x))) < 1e-9;\n}\n\nfunction num(x) {\n  return new Intl.NumberFormat('en-US', {\n    minimumFractionDigits: isIntLike(x) ? 0 : 2,\n    maximumFractionDigits: 2,\n  }).format(Number(x));\n}\n\n// --- price changes ---------------------------------------------------------\nfunction diffPrices(prevPrices, nextPrices) {\n  const oldMap = new Map();\n  (prevPrices || []).forEach((p) => { if (p && p.key) oldMap.set(p.key, p); });\n  const newMap = new Map();\n  (nextPrices || []).forEach((p) => { if (p && p.key) newMap.set(p.key, p); });\n\n  const removed = [...oldMap.values()].filter((p) => !newMap.has(p.key));\n  const added = [...newMap.values()].filter((p) => !oldMap.has(p.key));\n  if (!removed.length && !added.length) return { changed: false, lines: [], direction: '' };\n\n  const lines = [];\n  let direction = '';\n  if (removed.length === 1 && added.length === 1) {\n    const a = removed[0];\n    const b = added[0];\n    let pct = '';\n    if (a.currency === b.currency && Number(a.amount) > 0 && Number(a.amount) !== Number(b.amount)) {\n      const p = ((Number(b.amount) - Number(a.amount)) / Number(a.amount)) * 100;\n      pct = ' (' + (p > 0 ? '+' : '') + (Math.round(p * 10) / 10) + '%)';\n      direction = p > 0 ? 'up' : 'down';\n    } else if (a.currency === b.currency && Number(a.amount) !== Number(b.amount)) {\n      direction = Number(b.amount) > Number(a.amount) ? 'up' : 'down';\n    }\n    lines.push(a.display + ' → ' + b.display + pct);\n  } else {\n    removed.forEach((p) => lines.push('− ' + p.display));\n    added.forEach((p) => lines.push('+ ' + p.display));\n    if (removed.length === 1 && added.length === 1) direction = '';\n  }\n  return { changed: true, lines, direction };\n}\n\n// --- text changes ----------------------------------------------------------\nfunction diffText(oldText, newText) {\n  const a = String(oldText || '');\n  const b = String(newText || '');\n  if (a === b) return { before: '', after: '' };\n  const minLen = Math.min(a.length, b.length);\n  let start = 0;\n  while (start < minLen && a.charCodeAt(start) === b.charCodeAt(start)) start++;\n  let end = 0;\n  while (end < minLen - start && a.charCodeAt(a.length - 1 - end) === b.charCodeAt(b.length - 1 - end)) end++;\n\n  // small edits (a number, a word): show ~20 characters of context on both sides\n  let left = start;\n  let right = 0;\n  if (a.length - end - start < 60 && b.length - end - start < 60) {\n    left = Math.max(0, start - 20);\n    right = Math.min(end, 20);\n  }\n  const lead = left > 0 ? '…' : '';\n  const tail = end - right > 0 ? '…' : '';\n  const cap = (s) => {\n    const t = (s || '').replace(/\\s+/g, ' ').trim();\n    return t.length > 220 ? t.slice(0, 220).trim() + '…' : t;\n  };\n  const before = cap(lead + a.slice(left, a.length - end + right) + tail);\n  const after = cap(lead + b.slice(left, b.length - end + right) + tail);\n  return { before: before || '(nothing)', after: after || '(nothing)' };\n}\n\n// --- main loop -------------------------------------------------------------\nconst results = [];\nconst seenUrls = new Set();\n\nfor (const item of $input.all()) {\n  const s = item.json || {};\n  const url = String(s.url || '');\n  if (!url) continue;\n  seenUrls.add(url);\n\n  const name = String(s.name || url);\n  const prev = store.pages[url];\n  const result = { name, url, checkedAt: nowIso };\n\n  // ---- the fetch itself failed -------------------------------------------\n  if (!s.ok) {\n    const prevErrors = (prev && Number(prev.consecutiveErrors)) || 0;\n    const consecutiveErrors = prevErrors + 1;\n    const firstFailure = consecutiveErrors === 1;\n    const entry = prev ? Object.assign({}, prev) : { name, url, hasSnapshot: false, firstSeen: nowIso, checks: 0 };\n    entry.name = name;\n    entry.lastChecked = nowIso;\n    entry.consecutiveErrors = consecutiveErrors;\n    entry.lastError = String(s.error || 'Unknown error').slice(0, 300);\n    entry.lastStatusCode = Number(s.statusCode) || 0;\n    store.pages[url] = entry;\n\n    results.push(Object.assign(result, {\n      type: 'fetch_error',\n      shouldAlert: alertOnError && firstFailure,\n      changed: false,\n      error: entry.lastError,\n      statusCode: entry.lastStatusCode,\n      consecutiveErrors,\n      hasSnapshot: entry.hasSnapshot === true,\n    }));\n    continue;\n  }\n\n  const nextPrices = Array.isArray(s.prices) ? s.prices : [];\n  const nextText = typeof s.text === 'string' ? s.text : '';\n  const nextHash = String(s.textHash || '');\n  const nextTitle = String(s.title || '');\n  const prevErrors = (prev && Number(prev.consecutiveErrors)) || 0;\n\n  const nextEntry = {\n    name,\n    url,\n    hasSnapshot: true,\n    title: nextTitle,\n    prices: nextPrices,\n    textHash: nextHash,\n    text: nextText,\n    truncated: s.truncated === true,\n    textLength: Number(s.textLength) || nextText.length,\n    firstSeen: (prev && prev.firstSeen) || nowIso,\n    lastChecked: nowIso,\n    lastChanged: (prev && prev.lastChanged) || null,\n    consecutiveErrors: 0,\n    lastError: null,\n    checks: ((prev && Number(prev.checks)) || 0) + 1,\n  };\n\n  // ---- first successful snapshot for this page ---------------------------\n  if (!prev || prev.hasSnapshot !== true) {\n    store.pages[url] = nextEntry;\n    results.push(Object.assign(result, {\n      type: 'baseline',\n      shouldAlert: notifyFirst,\n      changed: false,\n      title: nextTitle,\n      prices: nextPrices.map((p) => p.display),\n      excerpt: String(s.excerpt || nextText.slice(0, 180)),\n      recoveredFrom: prevErrors > 0 ? prevErrors : 0,\n    }));\n    continue;\n  }\n\n  // ---- compare against the previous snapshot -----------------------------\n  const priceDiff = diffPrices(prev.prices || [], nextPrices);\n  const textChanged = nextHash !== String(prev.textHash || '');\n  const titleChanged = !!nextTitle && !!prev.title && nextTitle !== prev.title;\n  const changed = priceDiff.changed || textChanged || titleChanged;\n\n  let before = '';\n  let after = '';\n  if (textChanged) {\n    const t = diffText(prev.text || '', nextText);\n    before = t.before;\n    after = t.after;\n  }\n\n  if (changed) nextEntry.lastChanged = nowIso;\n  store.pages[url] = nextEntry;\n\n  if (changed) {\n    results.push(Object.assign(result, {\n      type: 'changed',\n      shouldAlert: true,\n      changed: true,\n      priceChanged: priceDiff.changed,\n      priceDirection: priceDiff.direction || '',\n      priceLines: priceDiff.lines,\n      priceBefore: (prev.prices || []).map((p) => p.display),\n      priceAfter: nextPrices.map((p) => p.display),\n      textChanged,\n      titleChanged,\n      titleBefore: prev.title || '',\n      titleAfter: nextTitle,\n      diffBefore: before,\n      diffAfter: after,\n      title: nextTitle,\n      excerpt: String(s.excerpt || nextText.slice(0, 180)),\n      recoveredFrom: prevErrors > 0 ? prevErrors : 0,\n    }));\n  } else if (prevErrors > 0) {\n    results.push(Object.assign(result, {\n      type: 'recovered',\n      shouldAlert: alertOnError,\n      changed: false,\n      title: nextTitle,\n      failedChecks: prevErrors,\n      prices: nextPrices.map((p) => p.display),\n    }));\n  } else {\n    results.push(Object.assign(result, {\n      type: 'unchanged',\n      shouldAlert: false,\n      changed: false,\n      title: nextTitle,\n      prices: nextPrices.map((p) => p.display),\n    }));\n  }\n}\n\n// forget snapshots for pages that were removed from the Watchlist\nfor (const url of Object.keys(store.pages)) {\n  if (!seenUrls.has(url)) delete store.pages[url];\n}\nstore.lastRunAt = nowIso;\nstore.watchlistSize = seenUrls.size;\n\nreturn results.map((json) => ({ json }));\n"
+      },
+      "id": "harness-compare",
+      "name": "Compare & Store",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "20363562-f6ff-53cf-9c37-faec898693fb",
+              "leftValue": "={{ $json.shouldAlert === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5b8602c9-f3e5-5379-96ea-69e4be49be34",
+      "name": "Should alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// ============================================================\n//  Compose Alert — write one message for Telegram (HTML) and one for Slack\n//  Code node · Run Once for Each Item · JavaScript\n//  Input : Compare & Store items that passed the \"Should alert?\" check\n//  Output: telegramText, slackText, alertChannel (from Config)\n// ============================================================\nconst item = $input.item.json;\nlet cfg = {};\ntry { cfg = $('Config').first().json || {}; } catch (e) { cfg = {}; }\n\nconst channel = String(cfg.alertChannel || 'telegram').trim().toLowerCase() === 'slack' ? 'slack' : 'telegram';\nconst tz = String(cfg.timezone || ($now && $now.zoneName) || 'UTC');\nconst LIMIT = 3900;\n\nfunction escHtml(s) {\n  return String(s === undefined || s === null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\nfunction escAttr(s) {\n  return escHtml(s).replace(/\"/g, '&quot;');\n}\nfunction escSlack(s) {\n  return String(s === undefined || s === null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\nfunction cap(s, n) {\n  const t = String(s || '');\n  return t.length > n ? t.slice(0, n - 1) + '…' : t;\n}\n\nfunction formatTime(iso, zone) {\n  try {\n    const d = new Date(iso);\n    if (isNaN(d.getTime())) return String(iso || '');\n    const parts = {};\n    const fmt = new Intl.DateTimeFormat('en-GB', {\n      timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',\n      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',\n    });\n    for (const p of fmt.formatToParts(d)) parts[p.type] = p.value;\n    return parts.year + '-' + parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute + ' (' + zone + ')';\n  } catch (e) {\n    return String(iso || '');\n  }\n}\n\nconst type = String(item.type || 'changed');\nconst name = String(item.name || item.url || 'Page');\nconst url = String(item.url || '');\nconst timeText = formatTime(item.checkedAt, tz);\n\nlet emoji = '🔔';\nlet label = 'Page changed';\nif (type === 'baseline') { emoji = '✅'; label = 'Monitoring started'; }\nelse if (type === 'fetch_error') { emoji = '⚠️'; label = 'Fetch failed'; }\nelse if (type === 'recovered') { emoji = '✅'; label = 'Reachable again'; }\nelse if (type === 'changed') {\n  if (item.priceChanged && item.priceDirection === 'up') { emoji = '📈'; label = 'Price up'; }\n  else if (item.priceChanged && item.priceDirection === 'down') { emoji = '📉'; label = 'Price down'; }\n  else if (item.priceChanged) { emoji = '💰'; label = 'Price changed'; }\n  else if (item.titleChanged && !item.textChanged) { emoji = '🔔'; label = 'Page title changed'; }\n  else { emoji = '🔔'; label = 'Page changed'; }\n}\n\nconst priceLines = Array.isArray(item.priceLines) ? item.priceLines.map(String) : [];\nconst pricesSeen = Array.isArray(item.prices) ? item.prices.map(String) : [];\n\n// ---------------------------------------------------------------------------\n// Telegram (HTML parse mode)\n// ---------------------------------------------------------------------------\nconst tg = [];\ntg.push(emoji + ' <b>' + escHtml(label) + '</b> — <b>' + escHtml(name) + '</b>');\ntg.push('');\n\nif (type === 'changed') {\n  if (item.priceChanged && priceLines.length) {\n    tg.push('<b>Price</b>');\n    tg.push(...priceLines.map((l) => '<code>' + escHtml(l) + '</code>'));\n    tg.push('');\n  }\n  if (item.titleChanged) {\n    tg.push('<b>Title</b>');\n    tg.push(escHtml(item.titleBefore) + ' → ' + escHtml(item.titleAfter));\n    tg.push('');\n  }\n  if (item.textChanged && (item.diffBefore || item.diffAfter)) {\n    tg.push('<b>Changed text</b>');\n    tg.push('before: ' + escHtml(item.diffBefore));\n    tg.push('after: ' + escHtml(item.diffAfter));\n    tg.push('');\n  }\n  if (item.recoveredFrom) {\n    tg.push('(after ' + Number(item.recoveredFrom) + ' failed check' + (Number(item.recoveredFrom) === 1 ? '' : 's') + ')');\n    tg.push('');\n  }\n  tg.push('<a href=\"' + escAttr(url) + '\">Open page</a> · checked ' + escHtml(timeText));\n} else if (type === 'baseline') {\n  tg.push('First snapshot saved. You will get an alert here when the price or the page text changes.');\n  if (pricesSeen.length) tg.push('<b>Prices seen:</b> ' + escHtml(pricesSeen.join(' · ')));\n  if (item.title) tg.push('<b>Title:</b> ' + escHtml(item.title));\n  if (item.excerpt) tg.push('<b>Page text:</b> ' + escHtml(cap(item.excerpt, 160)));\n  if (item.recoveredFrom) tg.push('(the page had failed ' + Number(item.recoveredFrom) + ' check' + (Number(item.recoveredFrom) === 1 ? '' : 's') + ' before this)');\n  tg.push('');\n  tg.push('<a href=\"' + escAttr(url) + '\">Open page</a> · checked ' + escHtml(timeText));\n} else if (type === 'fetch_error') {\n  tg.push('<b>Error:</b> ' + escHtml(item.error || 'the page could not be loaded'));\n  if (item.hasSnapshot === false) {\n    tg.push('There is no saved snapshot for this page yet. It will be watched as soon as it loads.');\n  } else {\n    tg.push('The last good snapshot is kept. When the page loads again you will get one \"Reachable again\" message.');\n  }\n  if (item.statusCode && String(item.error || '').indexOf(String(item.statusCode)) === -1) {\n    tg.push('<b>HTTP status:</b> ' + escHtml(String(item.statusCode)));\n  }\n  tg.push('');\n  tg.push('<a href=\"' + escAttr(url) + '\">Open page</a> · checked ' + escHtml(timeText));\n} else if (type === 'recovered') {\n  const n = Number(item.failedChecks) || 1;\n  tg.push('The page loaded normally again after ' + n + ' failed check' + (n === 1 ? '' : 's') + '. Nothing on the page changed.');\n  if (pricesSeen.length) tg.push('<b>Prices now:</b> ' + escHtml(pricesSeen.join(' · ')));\n  tg.push('');\n  tg.push('<a href=\"' + escAttr(url) + '\">Open page</a> · checked ' + escHtml(timeText));\n}\n\n// ---------------------------------------------------------------------------\n// Slack (mrkdwn)\n// ---------------------------------------------------------------------------\nconst sl = [];\nsl.push(emoji + ' *' + escSlack(label) + '* — *' + escSlack(name) + '*');\nsl.push('');\n\nif (type === 'changed') {\n  if (item.priceChanged && priceLines.length) {\n    sl.push('*Price*');\n    sl.push(...priceLines.map((l) => '`' + escSlack(l) + '`'));\n    sl.push('');\n  }\n  if (item.titleChanged) {\n    sl.push('*Title*');\n    sl.push(escSlack(item.titleBefore) + ' → ' + escSlack(item.titleAfter));\n    sl.push('');\n  }\n  if (item.textChanged && (item.diffBefore || item.diffAfter)) {\n    sl.push('*Changed text*');\n    sl.push('before: ' + escSlack(item.diffBefore));\n    sl.push('after: ' + escSlack(item.diffAfter));\n    sl.push('');\n  }\n  if (item.recoveredFrom) {\n    sl.push('(after ' + Number(item.recoveredFrom) + ' failed check' + (Number(item.recoveredFrom) === 1 ? '' : 's') + ')');\n    sl.push('');\n  }\n  sl.push('<' + escSlack(url) + '|Open page> · checked ' + escSlack(timeText));\n} else if (type === 'baseline') {\n  sl.push('First snapshot saved. You will get an alert here when the price or the page text changes.');\n  if (pricesSeen.length) sl.push('*Prices seen:* ' + escSlack(pricesSeen.join(' · ')));\n  if (item.title) sl.push('*Title:* ' + escSlack(item.title));\n  if (item.excerpt) sl.push('*Page text:* ' + escSlack(cap(item.excerpt, 160)));\n  if (item.recoveredFrom) sl.push('(the page had failed ' + Number(item.recoveredFrom) + ' check' + (Number(item.recoveredFrom) === 1 ? '' : 's') + ' before this)');\n  sl.push('');\n  sl.push('<' + escSlack(url) + '|Open page> · checked ' + escSlack(timeText));\n} else if (type === 'fetch_error') {\n  sl.push('*Error:* ' + escSlack(item.error || 'the page could not be loaded'));\n  if (item.hasSnapshot === false) {\n    sl.push('There is no saved snapshot for this page yet. It will be watched as soon as it loads.');\n  } else {\n    sl.push('The last good snapshot is kept. When the page loads again you will get one \"Reachable again\" message.');\n  }\n  if (item.statusCode && String(item.error || '').indexOf(String(item.statusCode)) === -1) {\n    sl.push('*HTTP status:* ' + escSlack(String(item.statusCode)));\n  }\n  sl.push('');\n  sl.push('<' + escSlack(url) + '|Open page> · checked ' + escSlack(timeText));\n} else if (type === 'recovered') {\n  const n = Number(item.failedChecks) || 1;\n  sl.push('The page loaded normally again after ' + n + ' failed check' + (n === 1 ? '' : 's') + '. Nothing on the page changed.');\n  if (pricesSeen.length) sl.push('*Prices now:* ' + escSlack(pricesSeen.join(' · ')));\n  sl.push('');\n  sl.push('<' + escSlack(url) + '|Open page> · checked ' + escSlack(timeText));\n}\n\nreturn {\n  json: {\n    name,\n    url,\n    type,\n    alertChannel: channel,\n    checkedAt: item.checkedAt,\n    telegramText: cap(tg.join('\\n'), LIMIT),\n    slackText: cap(sl.join('\\n'), LIMIT),\n    telegramLength: cap(tg.join('\\n'), LIMIT).length,\n    slackLength: cap(sl.join('\\n'), LIMIT).length,\n  },\n};\n"
+      },
+      "id": "fcdd0d48-a3d1-55f4-84ac-367de787874d",
+      "name": "Compose Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b6c9d505-7241-5400-b965-e2027b8b5616",
+              "leftValue": "={{ $json.alertChannel }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9fdb60ac-ab18-5b25-b801-1bed90f54671",
+      "name": "Send to Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((i) => ({ json: i.json }));\n"
+      },
+      "id": "harness-tg",
+      "name": "Mock: Telegram Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((i) => ({ json: i.json }));\n"
+      },
+      "id": "harness-slack",
+      "name": "Mock: Slack Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((i) => ({ json: i.json }));\n"
+      },
+      "id": "harness-noalert",
+      "name": "No alert this run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        220
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Harness Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watchlist": {
+      "main": [
+        [
+          {
+            "node": "Mock Fetch Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mock Fetch Pages": {
+      "main": [
+        [
+          {
+            "node": "Extract Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Compare & Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare & Store": {
+      "main": [
+        [
+          {
+            "node": "Should alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should alert?": {
+      "main": [
+        [
+          {
+            "node": "Compose Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No alert this run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Alert": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Mock: Telegram Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mock: Slack Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "versionId": "d0e1f2a3-4b5c-4d6e-8f70-9a1b2c3d4e52",
+  "meta": {},
+  "tags": []
+}
