@@ -1,0 +1,91 @@
+{
+  "pages": [
+    {
+      "key": "pulse",
+      "name": "PulseDesk — Pro plan pricing",
+      "url": "https://pulsedesk.example/pricing",
+      "strip": [],
+      "day1": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><meta charset='utf-8'><title>Pricing — PulseDesk</title>\n<style>.card{color:#333;font-family:sans-serif}</style>\n<script>window.dataLayer = []; var price = '$999';</script></head>\n<body>\n<header><nav><a href='/'>Home</a> <a href='/pricing'>Pricing</a> <a href='/login'>Sign in</a></nav></header>\n<main>\n<h1>Simple pricing for every team</h1>\n<div class='card'><h2>Starter</h2><p class='price'>$0/month</p><p>1 seat · community support</p></div>\n<div class='card'><h2>Pro</h2><p class='price'>$29/month</p><p>5 seats · priority support</p></div>\n<div class='card'><h2>Business</h2><p class='price'>$79/month</p><p>Unlimited seats · SSO</p></div>\n</main>\n<footer><p>&copy; 2026 PulseDesk Inc. · Prices in USD, billed monthly.</p></footer>\n</body></html>"
+      },
+      "day2": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><meta charset='utf-8'><title>Pricing — PulseDesk</title>\n<style>.card{color:#333;font-family:sans-serif}</style>\n<script>window.dataLayer = []; var price = '$999';</script></head>\n<body>\n<header><nav><a href='/'>Home</a> <a href='/pricing'>Pricing</a> <a href='/login'>Sign in</a></nav></header>\n<main>\n<h1>Simple pricing for every team</h1>\n<div class='card'><h2>Starter</h2><p class='price'>$0/month</p><p>1 seat · community support</p></div>\n<div class='card'><h2>Pro</h2><p class='price'>$39/month</p><p>5 seats · priority support</p></div>\n<div class='card'><h2>Business</h2><p class='price'>$79/month</p><p>Unlimited seats · SSO</p></div>\n</main>\n<footer><p>&copy; 2026 PulseDesk Inc. · Prices in USD, billed monthly.</p></footer>\n</body></html>"
+      }
+    },
+    {
+      "key": "northwind",
+      "name": "Northwind Supply — Shipping policy",
+      "url": "https://northwind.example/shipping",
+      "strip": [],
+      "day1": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><title>Shipping policy — Northwind Supply</title></head>\n<body><h1>Shipping policy</h1>\n<p>Orders over $75 ship free inside the United States.</p>\n<p>Standard delivery takes 3–5 business days.</p></body></html>"
+      },
+      "day2": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><title>Shipping policy — Northwind Supply</title></head>\n<body><h1>Shipping policy</h1>\n<p>Orders over $75 ship free inside the United States.</p>\n<p>Standard delivery takes 3–5 business days.</p><p>We no longer ship to PO boxes or military addresses.</p></body></html>"
+      },
+      "day3": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><title>Shipping policy — Northwind Supply</title></head>\n<body><h1>Shipping policy</h1>\n<p>Orders over $75 ship free inside the United States.</p>\n<p>Standard delivery takes 3–5 business days.</p><p>We no longer ship to PO boxes, APO or FPO addresses.</p></body></html>"
+      }
+    },
+    {
+      "key": "lumen",
+      "name": "LumenCRM — Home",
+      "url": "https://lumencrm.example/",
+      "strip": [
+        "\\d+ (people|others) (are )?viewing",
+        "Updated .* ago"
+      ],
+      "day1": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><title>LumenCRM — Simple CRM for small teams</title>\n<script>window.__STATE__ = { price: '$999', plan: 'fake' };</script></head>\n<body><h1>Close more deals without the busywork</h1>\n<p class='live'>128 people are viewing this page right now</p>\n<p>Plans from $19/user/month. Updated 4 minutes ago.</p>\n<noscript>Please enable JavaScript.</noscript>\n</body></html>"
+      },
+      "day2": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><title>LumenCRM — Simple CRM for small teams</title>\n<script>window.__STATE__ = { price: '$123', plan: 'fake' };</script></head>\n<body><h1>Close more deals without the busywork</h1>\n<p class='live'>241 people are viewing this page right now</p>\n<p>Plans from $19/user/month. Updated 1 minute ago.</p>\n<noscript>Please enable JavaScript.</noscript>\n</body></html>"
+      }
+    },
+    {
+      "key": "oldblog",
+      "name": "OldBlog — About",
+      "url": "https://oldblog.example/about",
+      "strip": [],
+      "day1": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='en'><head><title>About — Old Blog</title></head>\n<body><h1>About us</h1>\n<p>We have written about productivity tools since 2019.</p></body></html>"
+      },
+      "day2": {
+        "statusCode": 403,
+        "html": "<html><body><h1>403 Forbidden</h1></body></html>"
+      }
+    },
+    {
+      "key": "euro",
+      "name": "EuroTracker — Pro plan",
+      "url": "https://eurotracker.example/pro",
+      "strip": [],
+      "day1": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='de'><head><title>Pro plan — EuroTracker</title></head>\n<body><h1>Pro</h1>\n<p class='price'><span>49,00&nbsp;€</span> <span>/ month</span></p>\n<ul><li>Unlimited projects</li><li>Priority chat support</li></ul>\n<p>Alle Preise inkl. MwSt.</p></body></html>"
+      },
+      "day2": {
+        "statusCode": 200,
+        "html": "<!doctype html>\n<html lang='de'><head><title>Pro plan — EuroTracker</title></head>\n<body><h1>Pro</h1>\n<p class='price'><span>45,50&nbsp;€</span> <span>/ month</span></p>\n<ul><li>Unlimited projects</li><li>Priority chat support</li></ul>\n<p>Alle Preise inkl. MwSt.</p></body></html>"
+      }
+    }
+  ],
+  "new_page_day2": {
+    "key": "newco",
+    "name": "NewCo — Pricing",
+    "url": "https://newco.example/pricing",
+    "strip": [],
+    "day2": {
+      "statusCode": 200,
+      "html": "<!doctype html>\n<html lang='en'><head><title>Pricing — NewCo</title></head>\n<body><h1>NewCo pricing</h1>\n<p>Team plan $15/mo per seat. No credit card required.</p>\n<p>Billed monthly, cancel anytime.</p></body></html>"
+    }
+  }
+}
