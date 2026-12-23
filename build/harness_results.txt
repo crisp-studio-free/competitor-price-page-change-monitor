@@ -1,0 +1,176 @@
+=== exec 1 awpack2tg0000001 success webhook nodes: Harness Webhook,Config,Watchlist,Mock Fetch Pages,Extract Snapshot,Compare & Store,Should alert?,Compose Alert,Send to Telegram?,Mock: Telegram Sent
+  COMPARE PulseDesk — Pro plan pricing | baseline | alert true   
+  COMPARE Northwind Supply — Shipping policy | baseline | alert true   
+  COMPARE LumenCRM — Home | baseline | alert true   
+  COMPARE OldBlog — About | baseline | alert true   
+  COMPARE NewCo — Pricing | baseline | alert true   
+  COMPARE EuroTracker — Pro plan | baseline | alert true   
+  COMPOSE [
+  'PulseDesk — Pro plan pricing [telegram] tg=512 sl=475',
+  'Northwind Supply — Shipping policy [telegram] tg=464 sl=427',
+  'LumenCRM — Home [telegram] tg=420 sl=383',
+  'OldBlog — About [telegram] tg=349 sl=317',
+  'NewCo — Pricing [telegram] tg=411 sl=374',
+  'EuroTracker — Pro plan [telegram] tg=414 sl=377'
+]
+  --- first telegram ---
+✅ <b>Monitoring started</b> — <b>PulseDesk — Pro plan pricing</b>
+
+First snapshot saved. You will get an alert here when the price or the page text changes.
+<b>Prices seen:</b> $0/mo · $29/mo · $79/mo
+<b>Title:</b> Pricing — PulseDesk
+<b>Page text:</b> Home Pricing Sign in
+Simple pricing for every team
+Starter
+$0/month
+1 seat · community support
+Pro
+$29/month
+5 seats · priority support
+Business
+$79/month
+Unli…
+
+<a href="https://pulsedesk.example/pricing">Open page</a> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  TG sent 6 SLACK sent 0 NOALERT 0
+=== exec 2 awpack2tg0000001 success webhook nodes: Harness Webhook,Config,Watchlist,Mock Fetch Pages,Extract Snapshot,Compare & Store,Should alert?,Compose Alert,Send to Telegram?,Mock: Telegram Sent,No alert this run
+  COMPARE PulseDesk — Pro plan pricing | changed | alert true ["$29/mo → $39/mo (+34.5%)"]  
+  COMPARE Northwind Supply — Shipping policy | changed | alert true []  
+  COMPARE LumenCRM — Home | unchanged | alert false   
+  COMPARE OldBlog — About | fetch_error | alert true  HTTP 403 n=1 
+  COMPARE NewCo — Pricing | unchanged | alert false   
+  COMPARE EuroTracker — Pro plan | changed | alert true ["€49/mo → €45.50/mo (-7.1%)"]  
+  COMPOSE [
+  'PulseDesk — Pro plan pricing [telegram] tg=331 sl=288',
+  'Northwind Supply — Shipping policy [telegram] tg=299 sl=272',
+  'OldBlog — About [telegram] tg=268 sl=241',
+  'EuroTracker — Pro plan [telegram] tg=299 sl=256'
+]
+  --- first telegram ---
+📈 <b>Price up</b> — <b>PulseDesk — Pro plan pricing</b>
+
+<b>Price</b>
+<code>$29/mo → $39/mo (+34.5%)</code>
+
+<b>Changed text</b>
+before: …munity support Pro $29/month 5 seats · pr…
+after: …munity support Pro $39/month 5 seats · pr…
+
+<a href="https://pulsedesk.example/pricing">Open page</a> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  TG sent 4 SLACK sent 0 NOALERT 2
+=== exec 3 awpack2tg0000001 success webhook nodes: Harness Webhook,Config,Watchlist,Mock Fetch Pages,Extract Snapshot,Compare & Store,Should alert?,Compose Alert,Send to Telegram?,Mock: Telegram Sent,No alert this run
+  COMPARE PulseDesk — Pro plan pricing | unchanged | alert false   
+  COMPARE Northwind Supply — Shipping policy | changed | alert true []  
+  COMPARE LumenCRM — Home | unchanged | alert false   
+  COMPARE OldBlog — About | fetch_error | alert false  HTTP 403 n=2 
+  COMPARE NewCo — Pricing | unchanged | alert false   
+  COMPARE EuroTracker — Pro plan | unchanged | alert false   
+  COMPOSE [ 'Northwind Supply — Shipping policy [telegram] tg=292 sl=265' ]
+  --- first telegram ---
+🔔 <b>Page changed</b> — <b>Northwind Supply — Shipping policy</b>
+
+<b>Changed text</b>
+before: …ger ship to PO boxes or military addresses.
+after: …ger ship to PO boxes, APO or FPO addresses.
+
+<a href="https://northwind.example/shipping">Open page</a> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  TG sent 1 SLACK sent 0 NOALERT 5
+=== exec 4 awpack2tg0000001 success webhook nodes: Harness Webhook,Config,Watchlist,Mock Fetch Pages,Extract Snapshot,Compare & Store,Should alert?,Compose Alert,Send to Telegram?,Mock: Telegram Sent,No alert this run
+  COMPARE PulseDesk — Pro plan pricing | unchanged | alert false   
+  COMPARE Northwind Supply — Shipping policy | unchanged | alert false   
+  COMPARE LumenCRM — Home | unchanged | alert false   
+  COMPARE OldBlog — About | recovered | alert true   failed=2
+  COMPARE NewCo — Pricing | unchanged | alert false   
+  COMPARE EuroTracker — Pro plan | unchanged | alert false   
+  COMPOSE [ 'OldBlog — About [telegram] tg=228 sl=206' ]
+  --- first telegram ---
+✅ <b>Reachable again</b> — <b>OldBlog — About</b>
+
+The page loaded normally again after 2 failed checks. Nothing on the page changed.
+
+<a href="https://oldblog.example/about">Open page</a> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  TG sent 1 SLACK sent 0 NOALERT 5
+=== exec 5 awpack2sl0000001 success webhook nodes: Harness Webhook,Config,Watchlist,Mock Fetch Pages,Extract Snapshot,Compare & Store,Should alert?,Compose Alert,Send to Telegram?,Mock: Slack Sent
+  COMPARE PulseDesk — Pro plan pricing | baseline | alert true   
+  COMPARE EuroTracker — Pro plan | baseline | alert true   
+  COMPOSE [
+  'PulseDesk — Pro plan pricing [slack] tg=512 sl=475',
+  'EuroTracker — Pro plan [slack] tg=414 sl=377'
+]
+  --- first telegram ---
+✅ <b>Monitoring started</b> — <b>PulseDesk — Pro plan pricing</b>
+
+First snapshot saved. You will get an alert here when the price or the page text changes.
+<b>Prices seen:</b> $0/mo · $29/mo · $79/mo
+<b>Title:</b> Pricing — PulseDesk
+<b>Page text:</b> Home Pricing Sign in
+Simple pricing for every team
+Starter
+$0/month
+1 seat · community support
+Pro
+$29/month
+5 seats · priority support
+Business
+$79/month
+Unli…
+
+<a href="https://pulsedesk.example/pricing">Open page</a> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  --- first slack ---
+✅ *Monitoring started* — *PulseDesk — Pro plan pricing*
+
+First snapshot saved. You will get an alert here when the price or the page text changes.
+*Prices seen:* $0/mo · $29/mo · $79/mo
+*Title:* Pricing — PulseDesk
+*Page text:* Home Pricing Sign in
+Simple pricing for every team
+Starter
+$0/month
+1 seat · community support
+Pro
+$29/month
+5 seats · priority support
+Business
+$79/month
+Unli…
+
+<https://pulsedesk.example/pricing|Open page> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  TG sent 0 SLACK sent 2 NOALERT 0
+=== exec 6 awpack2sl0000001 success webhook nodes: Harness Webhook,Config,Watchlist,Mock Fetch Pages,Extract Snapshot,Compare & Store,Should alert?,Compose Alert,Send to Telegram?,Mock: Slack Sent
+  COMPARE PulseDesk — Pro plan pricing | changed | alert true ["$29/mo → $39/mo (+34.5%)"]  
+  COMPARE EuroTracker — Pro plan | changed | alert true ["€49/mo → €45.50/mo (-7.1%)"]  
+  COMPOSE [
+  'PulseDesk — Pro plan pricing [slack] tg=331 sl=288',
+  'EuroTracker — Pro plan [slack] tg=299 sl=256'
+]
+  --- first telegram ---
+📈 <b>Price up</b> — <b>PulseDesk — Pro plan pricing</b>
+
+<b>Price</b>
+<code>$29/mo → $39/mo (+34.5%)</code>
+
+<b>Changed text</b>
+before: …munity support Pro $29/month 5 seats · pr…
+after: …munity support Pro $39/month 5 seats · pr…
+
+<a href="https://pulsedesk.example/pricing">Open page</a> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  --- first slack ---
+📈 *Price up* — *PulseDesk — Pro plan pricing*
+
+*Price*
+`$29/mo → $39/mo (+34.5%)`
+
+*Changed text*
+before: …munity support Pro $29/month 5 seats · pr…
+after: …munity support Pro $39/month 5 seats · pr…
+
+<https://pulsedesk.example/pricing|Open page> · checked 2026-12-24 08:21 (Asia/Seoul)
+  ---
+  TG sent 0 SLACK sent 2 NOALERT 0
