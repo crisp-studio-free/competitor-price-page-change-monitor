@@ -1,0 +1,57 @@
+[
+  {
+    "name": "PulseDesk — Pro plan pricing",
+    "url": "https://pulsedesk.example/pricing",
+    "title": "Pricing — PulseDesk",
+    "ok": true,
+    "prices": [
+      "$0/mo",
+      "$29/mo",
+      "$79/mo"
+    ],
+    "textHash": "7c49d9068ea82572",
+    "textExcerpt": "Home Pricing Sign in\nSimple pricing for every team\nStarter\n$0/month\n1 seat · community support\nPro\n$29/month\n5 seats · priority support\nBusiness\n$79/month\nUnlimited seats · SSO\n© 2026 PulseDesk Inc. · Prices in USD, billed monthly."
+  },
+  {
+    "name": "Northwind Supply — Shipping policy",
+    "url": "https://northwind.example/shipping",
+    "title": "Shipping policy — Northwind Supply",
+    "ok": true,
+    "prices": [
+      "$75"
+    ],
+    "textHash": "0f8284cba156b0a3",
+    "textExcerpt": "Shipping policy\nOrders over $75 ship free inside the United States.\nStandard delivery takes 3–5 business days."
+  },
+  {
+    "name": "LumenCRM — Home",
+    "url": "https://lumencrm.example/",
+    "title": "LumenCRM — Simple CRM for small teams",
+    "ok": true,
+    "prices": [
+      "$19/user"
+    ],
+    "textHash": "a1cb2ab893cac162",
+    "textExcerpt": "Close more deals without the busywork\nthis page right now\nPlans from $19/user/month. ."
+  },
+  {
+    "name": "OldBlog — About",
+    "url": "https://oldblog.example/about",
+    "title": "About — Old Blog",
+    "ok": true,
+    "prices": [],
+    "textHash": "684fea97c53cc6af",
+    "textExcerpt": "About us\nWe have written about productivity tools since 2019."
+  },
+  {
+    "name": "EuroTracker — Pro plan",
+    "url": "https://eurotracker.example/pro",
+    "title": "Pro plan — EuroTracker",
+    "ok": true,
+    "prices": [
+      "€49/mo"
+    ],
+    "textHash": "787df9774594e567",
+    "textExcerpt": "Pro\n49,00 € / month\nUnlimited projects\nPriority chat support\nAlle Preise inkl. MwSt."
+  }
+]
